@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>Car Savings Budget</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #4ade80;
+      --red: #f87171;
+      --orange: #fb923c;
+      --radius: 16px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: rgba(56,189,248,0.25); }
+    html, body { touch-action: manipulation; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg); color: var(--text); min-height: 100dvh;
+      padding-bottom: calc(110px + var(--safe-bottom)); line-height: 1.4; overflow-x: hidden;
+    }
+    input, textarea, select { -webkit-user-select: text; user-select: text; }
+    .header {
+      padding: 20px 20px 12px;
+      background: linear-gradient(180deg, #1e293b 0%, var(--bg) 100%);
+      position: sticky; top: 0; z-index: 10;
+    }
+    .header h1 { font-size: 1.35rem; font-weight: 700; letter-spacing: -0.02em; }
+    .header p { color: var(--text-muted); font-size: 0.85rem; margin-top: 2px; }
+    .container { padding: 0 16px 24px; max-width: 480px; margin: 0 auto; }
+    .card {
+      background: var(--surface); border-radius: var(--radius); padding: 18px;
+      margin-bottom: 14px; border: 1px solid rgba(255,255,255,0.05);
+    }
+    .card-title {
+      font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--text-muted); margin-bottom: 10px; font-weight: 600;
+    }
+    .big-number { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+    .big-number.green { color: var(--green); }
+    .big-number.accent { color: var(--accent); }
+    .big-number.orange { color: var(--orange); }
+    .big-number.red { color: var(--red); }
+    .sub-label { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+    .road-wrap { margin-top: 18px; position: relative; height: 52px; }
+    .road {
+      position: absolute; bottom: 8px; left: 0; right: 0; height: 8px;
+      background: #475569; border-radius: 4px; overflow: hidden;
+    }
+    .road-fill {
+      height: 100%; background: linear-gradient(90deg, #22c55e, #4ade80);
+      border-radius: 4px; transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); width: 0%;
+    }
+    .car {
+      position: absolute; bottom: 14px; font-size: 28px;
+      transition: left 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+      left: 0%; transform: translateX(-50%);
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4)); z-index: 2;
+    }
+    .flag { position: absolute; bottom: 16px; right: 0; font-size: 22px; transform: translateX(30%); }
+    .progress-meta { display: flex; justify-content: space-between; margin-top: 8px; font-size: 0.8rem; color: var(--text-muted); }
+    .mood-card {
+      background: linear-gradient(135deg, #1e293b 0%, #312e81 100%);
+      border: 1px solid rgba(192, 132, 252, 0.25); text-align: center; padding: 16px;
+    }
+    .mood-emoji { font-size: 2rem; margin-bottom: 6px; }
+    .mood-text { font-size: 0.95rem; font-weight: 500; line-height: 1.35; }
+    label { display: block; font-size: 0.85rem; color: var(--text-muted); margin-bottom: 6px; }
+    input, select, textarea {
+      width: 100%; background: var(--bg); border: 1px solid var(--surface2);
+      border-radius: 12px; padding: 14px; color: var(--text); font-size: 1rem; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 70px; }
+    .input-group { margin-bottom: 14px; }
+    .btn {
+      display: block; width: 100%; padding: 16px; border: none; border-radius: 12px;
+      font-size: 1.05rem; font-weight: 600; cursor: pointer;
+      min-height: 52px; -webkit-appearance: none; appearance: none;
+      position: relative; z-index: 5;
+    }
+    .btn:active { transform: scale(0.98); opacity: 0.9; }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-secondary { background: var(--surface2); color: var(--text); margin-top: 10px; }
+    .list-item {
+      display: flex; align-items: flex-start; gap: 10px; padding: 12px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-main { flex: 1; min-width: 0; }
+    .list-name { font-size: 0.95rem; font-weight: 600; }
+    .list-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+    .list-amount { font-weight: 600; font-size: 1rem; white-space: nowrap; }
+    .list-delete {
+      background: none; border: none; color: var(--text-muted);
+      font-size: 1.3rem; padding: 4px 8px; cursor: pointer; line-height: 1;
+    }
+    .badge {
+      display: inline-block; font-size: 0.7rem; font-weight: 600;
+      padding: 2px 8px; border-radius: 99px; margin-top: 4px;
+    }
+    .badge-goal { background: rgba(56,189,248,0.15); color: var(--accent); }
+    .badge-other { background: rgba(148,163,184,0.15); color: var(--text-muted); }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--surface);
+      border-top: 1px solid rgba(255,255,255,0.08); display: flex; justify-content: space-around;
+      padding: 10px 0 calc(12px + var(--safe-bottom)); z-index: 100;
+    }
+    .nav-item {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: none; border: none; color: var(--text-muted); font-size: 0.65rem;
+      cursor: pointer; padding: 10px 12px; border-radius: 10px;
+      min-width: 56px; min-height: 52px; -webkit-appearance: none; appearance: none;
+    }
+    .nav-item.active { color: var(--accent); }
+    .nav-icon { font-size: 1.35rem; pointer-events: none; }
+    .screen { display: none !important; }
+    .screen.active { display: block !important; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+    .stat-box { background: var(--bg); border-radius: 12px; padding: 14px; text-align: center; }
+    .stat-box .value { font-size: 1.25rem; font-weight: 700; }
+    .stat-box .label { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+    .empty { text-align: center; padding: 28px 10px; color: var(--text-muted); font-size: 0.95rem; }
+    .toast {
+      position: fixed; top: 20px; left: 50%; transform: translateX(-50%) translateY(-100px);
+      background: var(--green); color: #0f172a; padding: 12px 24px; border-radius: 99px;
+      font-weight: 600; font-size: 0.9rem; z-index: 100; transition: transform 0.3s ease;
+      pointer-events: none; max-width: 90%; text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+    .hint { font-size: 0.8rem; color: var(--text-muted); margin-top: 8px; }
+    .avg-banner {
+      background: var(--bg); border-radius: 12px; padding: 12px 14px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .avg-banner .avg-value { font-size: 1.3rem; font-weight: 700; color: var(--accent); }
+    .avg-banner .avg-label { font-size: 0.8rem; color: var(--text-muted); }
+    #confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none !important; z-index: 1; }
+    .milestone {
+      display: inline-block; background: rgba(74, 222, 128, 0.15); color: var(--green);
+      font-size: 0.75rem; font-weight: 600; padding: 4px 10px; border-radius: 99px; margin-top: 8px;
+    }
+    .check-row { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .check-row input { width: auto; }
+    .check-row label { margin: 0; color: var(--text); }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+  <div class="header">
+    <h1>🚗 Car Savings</h1>
+    <p id="header-sub">Set your goal to get started</p>
+  </div>
+  <div class="container">
+    <div id="screen-dashboard" class="screen active">
+      <div class="card mood-card">
+        <div class="mood-emoji" id="mood-emoji">👀</div>
+        <div class="mood-text" id="mood-text">Still staring at $0? The car isn't going to buy itself mate.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Road to the Car</div>
+        <div class="big-number accent" id="saved-amount">$0</div>
+        <div class="sub-label">of <span id="goal-amount-display">$0</span> goal · from goal accounts</div>
+        <div class="road-wrap">
+          <div class="car" id="car">🚗</div>
+          <div class="road"><div class="road-fill" id="road-fill"></div></div>
+          <div class="flag">🏁</div>
+        </div>
+        <div class="progress-meta">
+          <span id="progress-pct">0%</span>
+          <span id="days-left">— days left</span>
+        </div>
+        <div id="milestone-badge" class="milestone" style="display:none;"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">This Week</div>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="value green" id="weekly-save-needed">$0</div>
+            <div class="label">Need to save</div>
+          </div>
+          <div class="stat-box">
+            <div class="value" id="weekly-spendable">$0</div>
+            <div class="label">Can spend</div>
+          </div>
+        </div>
+        <div class="hint" id="calc-hint" style="margin-top: 12px;">Log income & accounts to see the plan</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Put this much into each account</div>
+        <div id="allocation-list">
+          <div class="empty">Add accounts + expenses + income to see the split</div>
+        </div>
+        <div class="hint" id="allocation-hint" style="margin-top: 10px;"></div>
+      </div>
+    </div>
+
+    <div id="screen-goal" class="screen">
+      <div class="card">
+        <div class="card-title">Your Car Goal</div>
+        <div class="input-group">
+          <label>Target amount ($)</label>
+          <input type="number" id="goal-amount" placeholder="e.g. 15000" min="1" step="100" inputmode="decimal" />
+        </div>
+        <div class="input-group">
+          <label>Target date</label>
+          <input type="date" id="goal-date" />
+        </div>
+        <button type="button" class="btn btn-primary" onclick="saveGoal()">Lock it in (no take-backsies)</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Backup to Files</div>
+        <p class="hint" style="margin-bottom: 14px;">Save a copy of all your data to the Files app.</p>
+        <button type="button" class="btn btn-primary" onclick="exportData()">Export to Files 📤</button>
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('import-file').click()">Import from Files 📥</button>
+        <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importData(event)" />
+      </div>
+    </div>
+
+    <div id="screen-accounts" class="screen">
+      <div class="card">
+        <div class="card-title">Add / Update Account</div>
+        <div class="input-group">
+          <label>Account name</label>
+          <input type="text" id="acc-name" placeholder="e.g. Car Savings, Everyday, Term Deposit" />
+        </div>
+        <div class="input-group">
+          <label>What is this account for / doing?</label>
+          <textarea id="acc-purpose" placeholder="e.g. Main car fund, emergency buffer, locked until June..."></textarea>
+        </div>
+        <div class="input-group">
+          <label>Current balance ($)</label>
+          <input type="number" id="acc-balance" placeholder="0" min="0" step="1" inputmode="decimal" />
+        </div>
+        <div class="check-row">
+          <input type="checkbox" id="acc-counts" checked />
+          <label for="acc-counts">Counts toward car goal</label>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="saveAccount()">Save Account</button>
+        <input type="hidden" id="acc-edit-id" value="" />
+      </div>
+      <div class="card">
+        <div class="card-title">Log Money Into an Account</div>
+        <div class="input-group">
+          <label>Which account?</label>
+          <select id="deposit-account"></select>
+        </div>
+        <div class="input-group">
+          <label>Amount put in ($)</label>
+          <input type="number" id="deposit-amount" placeholder="0" min="0" step="1" inputmode="decimal" />
+        </div>
+        <div class="input-group">
+          <label>Note (optional)</label>
+          <input type="text" id="deposit-note" placeholder="e.g. from this week's pay" />
+        </div>
+        <button type="button" class="btn btn-primary" onclick="addDeposit()">Add to Account</button>
+      </div>
+      <div class="card">
+        <div class="card-title">Your Accounts</div>
+        <div id="accounts-list">
+          <div class="empty">No accounts yet.<br>Add one so we know where the money lives.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Recent Deposits</div>
+        <div id="deposits-list">
+          <div class="empty">Nothing logged yet.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-income" class="screen">
+      <div class="card">
+        <div class="card-title">Log This Week's Earnings</div>
+        <div class="input-group">
+          <label>Week ending (or payday)</label>
+          <input type="date" id="income-date" />
+        </div>
+        <div class="input-group">
+          <label>Amount earned this week ($)</label>
+          <input type="number" id="income-amount" placeholder="e.g. 980" min="0" step="1" inputmode="decimal" />
+        </div>
+        <button type="button" class="btn btn-primary" onclick="addIncome()">Add This Week (do it)</button>
+        <div class="hint">Yes, every single week. Consistency is the whole game.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Your Weekly Earnings</div>
+        <div class="avg-banner" id="avg-banner" style="display: none;">
+          <div>
+            <div class="avg-label">Average per week</div>
+            <div class="avg-value" id="avg-income">$0</div>
+          </div>
+          <div style="text-align: right;">
+            <div class="avg-label" id="income-count">0 weeks</div>
+          </div>
+        </div>
+        <div id="income-list">
+          <div class="empty">No weekly earnings logged yet<br>What are you waiting for, a written invitation?</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="screen-expenses" class="screen">
+      <div class="card">
+        <div class="card-title">Monthly Expenses</div>
+        <div class="input-group">
+          <label>Expense name</label>
+          <input type="text" id="expense-name" placeholder="e.g. Rent, Phone, Food" />
+        </div>
+        <div class="input-group">
+          <label>Amount per month ($)</label>
+          <input type="number" id="expense-amount" placeholder="0" min="0" step="1" inputmode="decimal" />
+        </div>
+        <div class="input-group">
+          <label>Paid from which account?</label>
+          <select id="expense-account">
+            <option value="">— optional —</option>
+          </select>
+        </div>
+        <button type="button" class="btn btn-primary" onclick="addExpense()">Add Expense</button>
+        <div class="hint">Linking an account lets the app tell you how much to put in that account each week for this bill.</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Your Expenses</div>
+        <div id="expense-list">
+          <div class="empty">No expenses added yet</div>
+        </div>
+        <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08);">
+          <div style="display: flex; justify-content: space-between; font-weight: 600;">
+            <span>Total monthly</span>
+            <span id="total-monthly">$0</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">
+            <span>≈ Weekly</span>
+            <span id="total-weekly">$0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-item active" data-screen="dashboard" onclick="showScreen('dashboard')">
+      <span class="nav-icon">📊</span><span>Dash</span>
+    </button>
+    <button type="button" class="nav-item" data-screen="goal" onclick="showScreen('goal')">
+      <span class="nav-icon">🎯</span><span>Goal</span>
+    </button>
+    <button type="button" class="nav-item" data-screen="accounts" onclick="showScreen('accounts')">
+      <span class="nav-icon">🏦</span><span>Accounts</span>
+    </button>
+    <button type="button" class="nav-item" data-screen="income" onclick="showScreen('income')">
+      <span class="nav-icon">💰</span><span>Income</span>
+    </button>
+    <button type="button" class="nav-item" data-screen="expenses" onclick="showScreen('expenses')">
+      <span class="nav-icon">🧾</span><span>Expenses</span>
+    </button>
+  </nav>
+  <div class="toast" id="toast">Saved</div>
+
+  <script>
+    const defaultState = {
+      goalAmount: 0, goalDate: '', accounts: [], deposits: [], incomes: [], expenses: [], lastMilestone: 0
+    };
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('carSavingsBudget');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.currentSavings && (!parsed.accounts || parsed.accounts.length === 0)) {
+            parsed.accounts = [{
+              id: 'migrated', name: 'Car Savings', purpose: 'Migrated from old balance',
+              balance: Number(parsed.currentSavings) || 0, countsTowardGoal: true
+            }];
+          }
+          return { ...defaultState, ...parsed };
+        }
+      } catch (e) {}
+      return { ...defaultState };
+    }
+
+    function saveState() {
+      localStorage.setItem('carSavingsBudget', JSON.stringify(state));
+      refreshUI();
+    }
+
+    function formatMoney(n) { return '$' + Math.round(Number(n) || 0).toLocaleString('en-AU'); }
+    function daysBetween(from, to) { return Math.max(0, Math.ceil((to - from) / 86400000)); }
+    function weeksRemaining() {
+      if (!state.goalDate) return 0;
+      const today = new Date(); today.setHours(0,0,0,0);
+      const target = new Date(state.goalDate); target.setHours(0,0,0,0);
+      return Math.max(0.1, daysBetween(today, target) / 7);
+    }
+    function goalSavingsTotal() {
+      return state.accounts.filter(a => a.countsTowardGoal).reduce((s, a) => s + Number(a.balance), 0);
+    }
+    function averageWeeklyIncome() {
+      if (!state.incomes.length) return 0;
+      return state.incomes.reduce((s, i) => s + Number(i.amount), 0) / state.incomes.length;
+    }
+    function totalMonthlyExpenses() {
+      return state.expenses.reduce((s, e) => s + Number(e.amount), 0);
+    }
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2200);
+    }
+    function showScreen(name) {
+      try {
+        var screens = document.querySelectorAll('.screen');
+        for (var i = 0; i < screens.length; i++) {
+          screens[i].classList.remove('active');
+          screens[i].style.display = 'none';
+        }
+        var target = document.getElementById('screen-' + name);
+        if (target) {
+          target.classList.add('active');
+          target.style.display = 'block';
+        }
+        var navs = document.querySelectorAll('.nav-item');
+        for (var j = 0; j < navs.length; j++) {
+          if (navs[j].getAttribute('data-screen') === name) {
+            navs[j].classList.add('active');
+          } else {
+            navs[j].classList.remove('active');
+          }
+        }
+        window.scrollTo(0, 0);
+      } catch (err) {
+        alert('Screen switch error: ' + err.message);
+      }
+    }
+    function randomFrom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    const moodMessages = {
+      start: [
+        { emoji: '👀', text: "Still staring at $0? The car isn't going to buy itself mate." },
+        { emoji: '🥱', text: "Wow. Bold of you to open this and do nothing." },
+        { emoji: '🤡', text: "Future you is watching. And they're not impressed yet." }
+      ],
+      early: [
+        { emoji: '🐌', text: "You're moving. Slowly. Like a snail with a dream." },
+        { emoji: '🤏', text: "Cute little start. Now don't mess it up." },
+        { emoji: '😤', text: "Okay fine, you did something. Continuing would be ideal." }
+      ],
+      mid: [
+        { emoji: '😎', text: "Halfway. Not bad for someone who was gonna 'start next week'." },
+        { emoji: '🏆', text: "Look at you being all responsible. Who even are you?" },
+        { emoji: '📈', text: "This is getting dangerous... you might actually succeed." }
+      ],
+      late: [
+        { emoji: '🚗💨', text: "Almost there. Don't do anything stupid now." },
+        { emoji: '😈', text: "So close you can taste it. Don't choke." },
+        { emoji: '🫡', text: "Respect. Now finish the job." }
+      ],
+      done: [
+        { emoji: '🎉', text: "YOU ACTUALLY DID IT. Go get the keys you legend." },
+        { emoji: '👑', text: "Goal crushed. Absolute menace behaviour." },
+        { emoji: '🔑', text: "It's over. You won. The car is yours." }
+      ],
+      tight: [
+        { emoji: '💀', text: "Your expenses are eating the savings alive. Fix it." },
+        { emoji: '🚨', text: "Math is not mathing. Either earn more or spend less. Pick one." },
+        { emoji: '🤡', text: "You can't save for a car if you're bleeding money. Sort it out." }
+      ],
+      noIncome: [
+        { emoji: '📭', text: "No income logged. Are you unemployed or just lazy with data?" },
+        { emoji: '🤔', text: "How am I meant to help if you won't tell me what you earn?" }
+      ],
+      noAccounts: [
+        { emoji: '🏦', text: "No accounts set up. Where is the money even living right now?" },
+        { emoji: '🤷', text: "Add an account or this whole thing is just decorative." }
+      ]
+    };
+
+    function pickMood(pct, spendable) {
+      if (pct >= 100) return randomFrom(moodMessages.done);
+      if (state.accounts.length === 0) return randomFrom(moodMessages.noAccounts);
+      if (state.incomes.length === 0 && state.goalAmount > 0) return randomFrom(moodMessages.noIncome);
+      if (spendable < 0 && state.incomes.length > 0) return randomFrom(moodMessages.tight);
+      if (pct >= 75) return randomFrom(moodMessages.late);
+      if (pct >= 40) return randomFrom(moodMessages.mid);
+      if (pct > 5) return randomFrom(moodMessages.early);
+      return randomFrom(moodMessages.start);
+    }
+
+    function fireConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const pieces = [], colors = ['#38bdf8','#4ade80','#c084fc','#fb923c','#f472b6','#facc15'];
+      for (let i = 0; i < 80; i++) {
+        pieces.push({
+          x: Math.random()*canvas.width, y: -20-Math.random()*100,
+          w: 6+Math.random()*6, h: 6+Math.random()*4,
+          color: colors[Math.floor(Math.random()*colors.length)],
+          speed: 2+Math.random()*4, rot: Math.random()*360, rotSpeed: (Math.random()-0.5)*10
+        });
+      }
+      let frame = 0;
+      function animate() {
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        pieces.forEach(p => {
+          p.y += p.speed; p.rot += p.rotSpeed;
+          ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot*Math.PI/180);
+          ctx.fillStyle = p.color; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+        });
+        if (++frame < 90) requestAnimationFrame(animate);
+        else ctx.clearRect(0,0,canvas.width,canvas.height);
+      }
+      animate();
+    }
+
+    function saveGoal() {
+      const amount = parseFloat(document.getElementById('goal-amount').value) || 0;
+      const date = document.getElementById('goal-date').value;
+      if (amount <= 0) { alert('Enter a real target amount'); return; }
+      if (!date) { alert('Pick a target date'); return; }
+      state.goalAmount = amount; state.goalDate = date; state.lastMilestone = 0;
+      saveState(); showToast('Goal locked. No excuses now.'); showScreen('dashboard');
+    }
+
+    function saveAccount() {
+      const name = document.getElementById('acc-name').value.trim();
+      const purpose = document.getElementById('acc-purpose').value.trim();
+      const balance = parseFloat(document.getElementById('acc-balance').value) || 0;
+      const counts = document.getElementById('acc-counts').checked;
+      const editId = document.getElementById('acc-edit-id').value;
+      if (!name) { alert('Give the account a name'); return; }
+      if (editId) {
+        const acc = state.accounts.find(a => a.id === editId);
+        if (acc) { acc.name = name; acc.purpose = purpose; acc.balance = balance; acc.countsTowardGoal = counts; }
+        document.getElementById('acc-edit-id').value = '';
+        showToast('Account updated');
+      } else {
+        state.accounts.push({ id: Date.now().toString(), name, purpose, balance, countsTowardGoal: counts });
+        showToast('Account added. Money has a home now.');
+      }
+      document.getElementById('acc-name').value = '';
+      document.getElementById('acc-purpose').value = '';
+      document.getElementById('acc-balance').value = '';
+      document.getElementById('acc-counts').checked = true;
+      saveState(); checkMilestone();
+    }
+
+    function editAccount(id) {
+      const acc = state.accounts.find(a => a.id === id);
+      if (!acc) return;
+      document.getElementById('acc-name').value = acc.name;
+      document.getElementById('acc-purpose').value = acc.purpose || '';
+      document.getElementById('acc-balance').value = acc.balance;
+      document.getElementById('acc-counts').checked = !!acc.countsTowardGoal;
+      document.getElementById('acc-edit-id').value = id;
+      showScreen('accounts'); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteAccount(id) {
+      if (!confirm('Delete this account and its history?')) return;
+      state.accounts = state.accounts.filter(a => a.id !== id);
+      state.deposits = state.deposits.filter(d => d.accountId !== id);
+      saveState(); showToast('Account deleted');
+    }
+
+    function addDeposit() {
+      const accountId = document.getElementById('deposit-account').value;
+      const amount = parseFloat(document.getElementById('deposit-amount').value) || 0;
+      const note = document.getElementById('deposit-note').value.trim();
+      if (!accountId) { alert('Pick an account first'); return; }
+      if (amount <= 0) { alert('Enter an amount greater than 0'); return; }
+      const acc = state.accounts.find(a => a.id === accountId);
+      if (!acc) return;
+      acc.balance = Number(acc.balance) + amount;
+      state.deposits.unshift({
+        id: Date.now().toString(), accountId, amount, note,
+        date: new Date().toISOString().slice(0, 10)
+      });
+      if (state.deposits.length > 50) state.deposits = state.deposits.slice(0, 50);
+      document.getElementById('deposit-amount').value = '';
+      document.getElementById('deposit-note').value = '';
+      saveState();
+      showToast('+' + formatMoney(amount) + ' into ' + acc.name + '. Nice.');
+      checkMilestone();
+    }
+
+    function addIncome() {
+      const date = document.getElementById('income-date').value;
+      const amount = parseFloat(document.getElementById('income-amount').value) || 0;
+      if (!date) { alert('Pick a date'); return; }
+      if (amount <= 0) { alert('Enter an amount'); return; }
+      if (state.incomes.some(i => i.date === date)) {
+        if (!confirm('Already have this date. Replace?')) return;
+        state.incomes = state.incomes.filter(i => i.date !== date);
+      }
+      state.incomes.push({ id: Date.now().toString(), date, amount });
+      state.incomes.sort((a, b) => b.date.localeCompare(a.date));
+      document.getElementById('income-amount').value = '';
+      saveState();
+      showToast(randomFrom(['Week logged. Don\'t stop now.', 'Another week down.', 'Logged. The car just got closer.']));
+    }
+
+    function deleteIncome(id) {
+      state.incomes = state.incomes.filter(i => i.id !== id);
+      saveState(); showToast('Removed');
+    }
+
+    function addExpense() {
+      const name = document.getElementById('expense-name').value.trim();
+      const amount = parseFloat(document.getElementById('expense-amount').value) || 0;
+      const accountId = document.getElementById('expense-account').value || '';
+      if (!name || amount <= 0) { alert('Name and amount required'); return; }
+      state.expenses.push({ id: Date.now().toString(), name, amount, accountId });
+      document.getElementById('expense-name').value = '';
+      document.getElementById('expense-amount').value = '';
+      document.getElementById('expense-account').value = '';
+      saveState(); showToast('Expense added');
+    }
+
+    function deleteExpense(id) {
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveState(); showToast('Removed');
+    }
+
+    function checkMilestone() {
+      if (!state.goalAmount) return;
+      const pct = (goalSavingsTotal() / state.goalAmount) * 100;
+      const milestones = [25, 50, 75, 90, 100];
+      for (const m of milestones) {
+        if (pct >= m && state.lastMilestone < m) {
+          state.lastMilestone = m;
+          localStorage.setItem('carSavingsBudget', JSON.stringify(state));
+          fireConfetti();
+          if (m === 100) showToast('🎉 YOU ACTUALLY DID IT. Car unlocked.');
+          else if (m === 75) showToast('75%. Don\'t get soft now.');
+          else if (m === 50) showToast('Halfway. Shocking, I know.');
+          else showToast(m + '% done. Still a long way to go though.');
+          break;
+        }
+      }
+    }
+
+    function exportData() {
+      const data = { ...state, exportedAt: new Date().toISOString(), app: 'Car Savings Budget' };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'car-savings-backup-' + new Date().toISOString().slice(0,10) + '.json';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Backup ready — save it to Files');
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          state.goalAmount = Number(data.goalAmount) || 0;
+          state.goalDate = data.goalDate || '';
+          state.accounts = Array.isArray(data.accounts) ? data.accounts : [];
+          state.deposits = Array.isArray(data.deposits) ? data.deposits : [];
+          state.incomes = Array.isArray(data.incomes) ? data.incomes : [];
+          state.expenses = Array.isArray(data.expenses) ? data.expenses : [];
+          state.lastMilestone = Number(data.lastMilestone) || 0;
+          if (data.currentSavings && state.accounts.length === 0) {
+            state.accounts = [{
+              id: 'imported', name: 'Car Savings', purpose: 'Imported',
+              balance: Number(data.currentSavings), countsTowardGoal: true
+            }];
+          }
+          saveState(); showToast('Data imported successfully 🎉'); showScreen('dashboard');
+        } catch (err) { alert('Could not read that file.'); }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+    function formatDate(dateStr) {
+      const d = new Date(dateStr + 'T00:00:00');
+      return d.toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short' });
+    }
+
+    function refreshUI() {
+      document.getElementById('goal-amount').value = state.goalAmount || '';
+      document.getElementById('goal-date').value = state.goalDate || '';
+      if (!document.getElementById('income-date').value) {
+        document.getElementById('income-date').value = new Date().toISOString().slice(0, 10);
+      }
+
+      const headerSub = document.getElementById('header-sub');
+      if (state.goalAmount && state.goalDate) {
+        const d = new Date(state.goalDate);
+        headerSub.textContent = 'Target: ' + formatMoney(state.goalAmount) + ' by ' + d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' });
+      } else headerSub.textContent = 'Set your goal to get started';
+
+      const totalSaved = goalSavingsTotal();
+      document.getElementById('saved-amount').textContent = formatMoney(totalSaved);
+      document.getElementById('goal-amount-display').textContent = formatMoney(state.goalAmount);
+
+      const remaining = Math.max(0, state.goalAmount - totalSaved);
+      const weeks = weeksRemaining();
+      const days = Math.round(weeks * 7);
+      let pct = state.goalAmount > 0 ? Math.min(100, (totalSaved / state.goalAmount) * 100) : 0;
+
+      document.getElementById('road-fill').style.width = pct + '%';
+      document.getElementById('car').style.left = Math.min(pct, 97) + '%';
+      document.getElementById('progress-pct').textContent = Math.round(pct) + '%';
+      document.getElementById('days-left').textContent = days > 0 ? days + ' days left' : (state.goalDate ? 'Target date passed' : '— days left');
+
+      const badge = document.getElementById('milestone-badge');
+      if (pct >= 100) { badge.style.display = 'inline-block'; badge.textContent = '🏆 Goal crushed'; }
+      else if (pct >= 75) { badge.style.display = 'inline-block'; badge.textContent = '🔥 Final stretch'; }
+      else if (pct >= 50) { badge.style.display = 'inline-block'; badge.textContent = '💪 Halfway hero'; }
+      else if (pct >= 25) { badge.style.display = 'inline-block'; badge.textContent = '🌱 Quarter way there'; }
+      else badge.style.display = 'none';
+
+      const avgIncome = averageWeeklyIncome();
+      const weeklyExpenses = totalMonthlyExpenses() / 4.345;
+      let weeklySaveNeeded = (state.goalAmount > 0 && weeks > 0) ? remaining / weeks : 0;
+      let weeklySpendable = avgIncome > 0 ? avgIncome - weeklySaveNeeded - weeklyExpenses : 0;
+
+      document.getElementById('weekly-save-needed').textContent = formatMoney(weeklySaveNeeded);
+      const spendEl = document.getElementById('weekly-spendable');
+      spendEl.textContent = formatMoney(weeklySpendable);
+      spendEl.classList.remove('green','orange','red');
+      if (avgIncome === 0) spendEl.classList.add('orange');
+      else if (weeklySpendable < 0) spendEl.classList.add('red');
+      else if (weeklySpendable < weeklySaveNeeded * 0.3) spendEl.classList.add('orange');
+      else spendEl.classList.add('green');
+
+      let hint = '';
+      if (!state.goalAmount || !state.goalDate) hint = 'Go set a goal first. This app isn\'t decorative.';
+      else if (state.accounts.length === 0) hint = 'Add at least one account so we know where the savings live.';
+      else if (state.incomes.length === 0) hint = 'Log some actual income. I can\'t do magic.';
+      else if (weeklySpendable < 0) hint = '⚠️ You\'re spending more than you earn (after savings). That\'s not a plan, that\'s a lifestyle. Fix it.';
+      else hint = 'Avg ' + formatMoney(avgIncome) + '. Save ' + formatMoney(weeklySaveNeeded) + ', cover expenses, then ~' + formatMoney(weeklySpendable) + ' left to not ruin everything with.';
+      document.getElementById('calc-hint').textContent = hint;
+
+      const mood = pickMood(pct, weeklySpendable);
+      document.getElementById('mood-emoji').textContent = mood.emoji;
+      document.getElementById('mood-text').textContent = mood.text;
+
+      const accList = document.getElementById('accounts-list');
+      const depositSelect = document.getElementById('deposit-account');
+      if (state.accounts.length === 0) {
+        accList.innerHTML = '<div class="empty">No accounts yet.<br>Add one so we know where the money lives.</div>';
+        depositSelect.innerHTML = '<option value="">Add an account first</option>';
+      } else {
+        accList.innerHTML = state.accounts.map(a => `
+          <div class="list-item">
+            <div class="list-main">
+              <div class="list-name">${escapeHtml(a.name)}</div>
+              <div class="list-sub">${escapeHtml(a.purpose || 'No notes')}</div>
+              <span class="badge ${a.countsTowardGoal ? 'badge-goal' : 'badge-other'}">
+                ${a.countsTowardGoal ? 'Counts toward car' : 'Not in goal'}
+              </span>
+            </div>
+            <div style="text-align:right;">
+              <div class="list-amount">${formatMoney(a.balance)}</div>
+              <div style="margin-top:6px;">
+                <button type="button" type="button" class="list-delete" style="font-size:0.8rem;color:var(--accent);" onclick="editAccount('${a.id}')">Edit</button>
+                <button type="button" type="button" class="list-delete" onclick="deleteAccount('${a.id}')">×</button>
+              </div>
+            </div>
+          </div>
+        `).join('');
+        depositSelect.innerHTML = state.accounts.map(a =>
+          `<option value="${a.id}">${escapeHtml(a.name)} (${formatMoney(a.balance)})</option>`
+        ).join('');
+        // also fill expense account dropdown
+        const expAcc = document.getElementById('expense-account');
+        if (expAcc) {
+          const current = expAcc.value;
+          expAcc.innerHTML = '<option value="">— optional —</option>' + state.accounts.map(a =>
+            `<option value="${a.id}">${escapeHtml(a.name)}</option>`
+          ).join('');
+          if (current) expAcc.value = current;
+        }
+      }
+
+      const depList = document.getElementById('deposits-list');
+      if (state.deposits.length === 0) {
+        depList.innerHTML = '<div class="empty">Nothing logged yet.</div>';
+      } else {
+        depList.innerHTML = state.deposits.slice(0, 15).map(d => {
+          const acc = state.accounts.find(a => a.id === d.accountId);
+          return `
+            <div class="list-item">
+              <div class="list-main">
+                <div class="list-name">+${formatMoney(d.amount)}</div>
+                <div class="list-sub">${acc ? escapeHtml(acc.name) : 'Unknown'} · ${formatDate(d.date)}${d.note ? ' · ' + escapeHtml(d.note) : ''}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      const incomeList = document.getElementById('income-list');
+      const avgBanner = document.getElementById('avg-banner');
+      if (state.incomes.length === 0) {
+        incomeList.innerHTML = '<div class="empty">No weekly earnings logged yet<br>What are you waiting for, a written invitation?</div>';
+        avgBanner.style.display = 'none';
+      } else {
+        avgBanner.style.display = 'flex';
+        document.getElementById('avg-income').textContent = formatMoney(avgIncome);
+        document.getElementById('income-count').textContent = state.incomes.length + (state.incomes.length === 1 ? ' week' : ' weeks');
+        incomeList.innerHTML = state.incomes.map(i => `
+          <div class="list-item">
+            <div class="list-main">
+              <div class="list-name">${formatMoney(i.amount)}</div>
+              <div class="list-sub">${formatDate(i.date)}</div>
+            </div>
+            <button type="button" type="button" class="list-delete" onclick="deleteIncome('${i.id}')">×</button>
+          </div>
+        `).join('');
+      }
+
+      const expenseList = document.getElementById('expense-list');
+      if (state.expenses.length === 0) {
+        expenseList.innerHTML = '<div class="empty">No expenses added yet</div>';
+      } else {
+        expenseList.innerHTML = state.expenses.map(e => {
+          const acc = e.accountId ? state.accounts.find(a => a.id === e.accountId) : null;
+          return `
+          <div class="list-item">
+            <div class="list-main">
+              <div class="list-name">${escapeHtml(e.name)}</div>
+              <div class="list-sub">${acc ? 'From: ' + escapeHtml(acc.name) : 'No account linked'}</div>
+            </div>
+            <span class="list-amount">${formatMoney(e.amount)}</span>
+            <button type="button" type="button" class="list-delete" onclick="deleteExpense('${e.id}')">×</button>
+          </div>`;
+        }).join('');
+      }
+      document.getElementById('total-monthly').textContent = formatMoney(totalMonthlyExpenses());
+      document.getElementById('total-weekly').textContent = formatMoney(weeklyExpenses);
+
+      // --- Allocation suggestions ---
+      const allocList = document.getElementById('allocation-list');
+      const allocHint = document.getElementById('allocation-hint');
+      if (!avgIncome || state.accounts.length === 0) {
+        allocList.innerHTML = '<div class="empty">Add accounts + expenses + income to see the split</div>';
+        allocHint.textContent = '';
+      } else {
+        // Group weekly expense amounts by account
+        const byAccount = {};
+        state.expenses.forEach(e => {
+          if (!e.accountId) return;
+          const weekly = Number(e.amount) / 4.345;
+          byAccount[e.accountId] = (byAccount[e.accountId] || 0) + weekly;
+        });
+
+        // Goal savings: prefer accounts marked countsTowardGoal
+        const goalAccounts = state.accounts.filter(a => a.countsTowardGoal);
+        let lines = [];
+
+        if (weeklySaveNeeded > 0 && goalAccounts.length > 0) {
+          // split savings across goal accounts equally for simplicity
+          const perGoal = weeklySaveNeeded / goalAccounts.length;
+          goalAccounts.forEach(a => {
+            lines.push({
+              name: a.name,
+              amount: perGoal,
+              reason: 'Car savings'
+            });
+          });
+        } else if (weeklySaveNeeded > 0) {
+          lines.push({ name: 'Any goal account', amount: weeklySaveNeeded, reason: 'Car savings (create a goal account)' });
+        }
+
+        Object.keys(byAccount).forEach(accId => {
+          const acc = state.accounts.find(a => a.id === accId);
+          if (!acc) return;
+          // if this account already got savings, add to it
+          const existing = lines.find(l => l.name === acc.name);
+          if (existing) {
+            existing.amount += byAccount[accId];
+            existing.reason += ' + bills';
+          } else {
+            lines.push({
+              name: acc.name,
+              amount: byAccount[accId],
+              reason: 'Bills / expenses'
+            });
+          }
+        });
+
+        // Unlinked expenses total
+        const unlinkedWeekly = state.expenses
+          .filter(e => !e.accountId)
+          .reduce((s, e) => s + Number(e.amount) / 4.345, 0);
+
+        if (lines.length === 0 && unlinkedWeekly === 0) {
+          allocList.innerHTML = '<div class="empty">Nothing to allocate yet</div>';
+        } else {
+          let html = lines.map(l => `
+            <div class="list-item">
+              <div class="list-main">
+                <div class="list-name">${escapeHtml(l.name)}</div>
+                <div class="list-sub">${escapeHtml(l.reason)}</div>
+              </div>
+              <span class="list-amount">${formatMoney(l.amount)}</span>
+            </div>
+          `).join('');
+          if (unlinkedWeekly > 0) {
+            html += `
+            <div class="list-item">
+              <div class="list-main">
+                <div class="list-name">Unlinked bills</div>
+                <div class="list-sub">Expenses with no account — set aside somewhere</div>
+              </div>
+              <span class="list-amount">${formatMoney(unlinkedWeekly)}</span>
+            </div>`;
+          }
+          allocList.innerHTML = html;
+        }
+
+        const totalAllocated = lines.reduce((s, l) => s + l.amount, 0) + unlinkedWeekly;
+        const leftover = avgIncome - totalAllocated;
+        if (leftover >= 0) {
+          allocHint.textContent = 'After that you have about ' + formatMoney(leftover) + ' left as free spending money.';
+        } else {
+          allocHint.textContent = 'You\'re short about ' + formatMoney(Math.abs(leftover)) + '. Cut expenses or earn more.';
+        }
+      }
+    }
+
+    refreshUI();
+
+    // Extra reliable nav for iOS (click + touch)
+    document.querySelectorAll('.nav-item').forEach(function(btn) {
+      function go(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var name = btn.getAttribute('data-screen');
+        if (name) showScreen(name);
+      }
+      btn.addEventListener('click', go, false);
+      btn.addEventListener('touchend', go, false);
+    });
+  </script>
+</body>
+</html>
